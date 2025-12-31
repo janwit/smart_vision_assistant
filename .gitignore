@@ -1,0 +1,83 @@
+# Python
+env/
+venv/
+.env
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Logs
+logs/
+*.log
+pip-log.txt
+pip-delete-this-directory.txt
+*.log.*
+
+# Data
+data/
+!data/logs/
+
+# Models (large files, excluded from Git)
+models/**/*.pt
+models/**/*.onnx
+models/**/*.zip
+models/models/
+models/.locks/
+models/models--*/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Editor directories and files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Test files
+*.test.py
+.test_env/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Documentation
+docs/_build/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Debug files
+debug.log
+*.debug
+
+# Production files
+*.prod
+*.production

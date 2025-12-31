@@ -1,0 +1,25 @@
+# Web框架
+flask==2.3.0
+flask-cors==3.0.10
+
+# 深度学习框架（CPU版本）
+torch --index-url https://download.pytorch.org/whl/cpu
+torchvision --index-url https://download.pytorch.org/whl/cpu
+torchaudio --index-url https://download.pytorch.org/whl/cpu
+transformers
+accelerate
+
+# 计算机视觉
+opencv-python
+pillow
+numpy
+scikit-learn
+
+# 人脸识别
+insightface
+deepface
+
+# 其他工具
+requests==2.31.0
+python-multipart==0.0.6
+python-dotenv==1.0.0

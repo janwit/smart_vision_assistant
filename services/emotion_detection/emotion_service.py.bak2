@@ -1,0 +1,161 @@
+"""
+情绪检测服务
+"""
+import cv2
+import numpy as np
+from typing import Dict, Optional
+import logging
+from deepface import DeepFace
+from config.settings import EMOTION_MAPPING
+
+logger = logging.getLogger(__name__)
+
+class EmotionDetectionService:
+    def __init__(self, config: dict):
+        self.config = config
+        logger.info("🔄 初始化情绪检测服务...")
+    
+    def analyze_emotion(self, face_image: np.ndarray) -> Dict:
+        """
+        分析情绪
+        
+        Args:
+            face_image: 人脸区域图片 (RGB格式)
+            
+        Returns:
+            情绪分析结果
+        """
+        try:
+            if face_image is None or face_image.size == 0:
+                return self._get_default_result()
+            
+            # 调整图片大小（DeepFace对大小敏感）
+            resized_image = self._resize_for_analysis(face_image)
+            
+            # 使用DeepFace分析情绪
+            analysis = DeepFace.analyze(
+                resized_image,
+                actions=['emotion'],
+                detector_backend=self.config.get('detector_backend', 'opencv'),
+                enforce_detection=self.config.get('enforce_detection', False),
+                silent=True
+            )
+            
+            # 处理分析结果
+            if isinstance(analysis, list) and len(analysis) > 0:
+                result = analysis[0]
+                return self._parse_emotion_result(result)
+            else:
+                logger.warning("情绪分析返回空结果")
+                return self._get_default_result()
+                
+        except Exception as e:
+            logger.error(f"情绪分析失败: {e}")
+            return self._get_default_result()
+    
+    def _resize_for_analysis(self, image: np.ndarray) -> np.ndarray:
+        """调整图片大小以适应情绪分析模型"""
+        # 推荐大小：224x224 或 48x48（取决于模型）
+        target_size = (224, 224)
+        
+        if image.shape[:2] != target_size:
+            image = cv2.resize(image, target_size, interpolation=cv2.INTER_AREA)
+        
+        return image
+    
+    def _parse_emotion_result(self, result: dict) -> Dict:
+        """解析情绪分析结果"""
+        try:
+            # 提取情绪数据
+            emotions = result.get('emotion', {})
+            dominant_emotion = result.get('dominant_emotion', 'neutral')
+            
+            # 转换为中文
+            dominant_cn = EMOTION_MAPPING.get(dominant_emotion, '平静')
+            
+            # 计算情绪强度（置信度）
+            emotion_confidence = result.get('face_confidence', 0.5)
+            
+            # 转换所有情绪分数为中文
+            emotion_scores_cn = {}
+            for eng_emotion, score in emotions.items():
+                cn_emotion = EMOTION_MAPPING.get(eng_emotion, eng_emotion)
+                emotion_scores_cn[cn_emotion] = float(score)
+            
+            # 构建结果
+            analysis_result = {
+                "dominant": dominant_cn,
+                "confidence": float(emotion_confidence),
+                "scores": emotion_scores_cn,
+                "raw_emotion": dominant_emotion
+            }
+            
+            logger.debug(f"情绪分析结果: {dominant_cn} (置信度: {emotion_confidence:.2%})")
+            return analysis_result
+            
+        except Exception as e:
+            logger.error(f"解析情绪结果失败: {e}")
+            return self._get_default_result()
+    
+    def _get_default_result(self) -> Dict:
+        """获取默认结果"""
+        return {
+            "dominant": "未知",
+            "confidence": 0.0,
+            "scores": {},
+            "raw_emotion": "neutral"
+        }
+    
+    def analyze_emotion_from_file(self, image_path: str) -> Dict:
+        """从文件分析情绪"""
+        try:
+            # 读取图片
+            image = cv2.imread(image_path)
+            if image is None:
+                logger.error(f"无法读取图片: {image_path}")
+                return self._get_default_result()
+            
+            # 转换为RGB
+            image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+            
+            return self.analyze_emotion(image_rgb)
+            
+        except Exception as e:
+            logger.error(f"从文件分析情绪失败: {e}")
+            return self._get_default_result()
+    
+    def batch_analyze_emotions(self, face_images: list) -> list:
+        """批量分析多个情绪"""
+        results = []
+        for face_image in face_images:
+            results.append(self.analyze_emotion(face_image))
+        return results
+    
+    def get_emotion_emoji(self, emotion: str) -> str:
+        """获取情绪对应的表情符号"""
+        emoji_map = {
+            "开心": "😊",
+            "生气": "😠",
+            "悲伤": "😢",
+            "惊讶": "😲",
+            "害怕": "😨",
+            "厌恶": "😒",
+            "平静": "😐",
+            "未知": "🤔"
+        }
+        return emoji_map.get(emotion, "😐")
+    
+    def is_positive_emotion(self, emotion: str) -> bool:
+        """判断是否为积极情绪"""
+        positive_emotions = ["开心", "平静", "惊讶"]
+        return emotion in positive_emotions
+    
+    def is_negative_emotion(self, emotion: str) -> bool:
+        """判断是否为消极情绪"""
+        negative_emotions = ["生气", "悲伤", "害怕", "厌恶"]
+        return emotion in negative_emotions
+
+# 创建服务实例的工厂函数
+def create_emotion_service(config: dict) -> EmotionDetectionService:
+    """创建情绪检测服务实例"""
+    return EmotionDetectionService(config)
